@@ -111,54 +111,65 @@ argument DOCSTRING specifies the documentation string for SYMBOL."
 	 (-compose #'car #',symbol)
          ,single-docstring))))
 
-(defmacro generate--defun-mv! (name arglist &rest args)
+(defalias 'generate--remove-arg-modifiers-from-argslist
+  (-partial #'-remove (lambda (x) (memq x (list '&optional '&rest))))
+  "Remove &optional and &rest symbols from ARGSLIST.
+
+\(fn ARGSLIST)")
+
+(defmacro generate--defun-mv! (name argslist &rest args)
   "Return the multiple values version and the regular version of a generator function."
   (declare (doc-string 3) (indent 2))
   (-let* (((docstring decls body) (generate--defun-partition-body args))
 	  ((mv-docstring regular-docstring) (generate--split-def!-docstring docstring))
-	  (regular-name (generate--convert-mv-name-into-sv-name name)))
+	  (regular-name (generate--convert-mv-name-into-sv-name name))
+	  (argslist-minus-arg-mods (generate--remove-arg-modifiers-from-argslist argslist)))
     `(progn
-       (defun ,name ,arglist
+       (defun ,name ,argslist
          ,mv-docstring
 	 ,decls
          ,@body)
-       (defun ,regular-name ,arglist
+       (defun ,regular-name ,argslist
          ,regular-docstring
 	 ,decls
-	 (car (,name ,@arglist))))))
+	 (car (,name ,@argslist-minus-arg-mods))))))
 
-(defmacro generate--defun-random! (name arglist &rest args)
+(defmacro generate--defun-random! (name argslist &rest args)
   "Return a generator function and a randomized version of the function."
   (declare (doc-string 3) (indent 2))
   (-let* (((docstring decls body) (generate--defun-partition-body args))
 	  ((regular-docstring random-docstring) (generate--split-def!-docstring docstring))
 	  (random-name (generate--create-random-name-for-def name))
-          (random-arglist (cdr arglist)))
+          (random-argslist (cdr argslist)))
     `(progn
-       (defun ,name ,arglist
+       (defun ,name ,argslist
          ,regular-docstring
 	 ,decls
          ,@body)
-       (defun ,random-name ,random-arglist
+       (defun ,random-name ,random-argslist
          ,random-docstring
 	 ,decls
 	 (funcall (generate-default-convert-n-gen-to-random #',name))))))
 
-(defmacro generate--defun-random-with-one-arg! (name arglist &rest args)
+(defmacro generate--defun-random-with-one-arg! (name argslist &rest args)
   "Return a generator function and a randomized version of the function."
   (declare (doc-string 3) (indent 2))
   (-let* (((docstring decls body) (generate--defun-partition-body args))
-	  ((regular-docstring random-docstring) (generate--split-def!-docstring docstring))
+	  ((regular-docstring random-docstring)
+	   (generate--split-def!-docstring docstring))
 	  (random-name (generate--create-random-name-for-def name))
-          (random-arglist (cdr arglist)))
+          (random-argslist (cdr argslist))
+	  (random-argslist-minus-arg-mods
+	   (generate--remove-arg-modifiers-from-argslist random-argslist)))
     `(progn
-       (defun ,name ,arglist
+       (defun ,name ,argslist
          ,regular-docstring
          ,@body)
-       (defun ,random-name ,random-arglist
+       (defun ,random-name ,random-argslist
          ,random-docstring
 	 ,decls
-	 (funcall (generate-default-convert-n-gen-to-random-with-arg #',name) ,@random-arglist)))))
+	 (funcall (generate-default-convert-n-gen-to-random-with-arg #',name)
+		  ,@random-argslist-minus-arg-mods)))))
 
 (provide 'generate-macs)
 ;;; generate-macs.el ends here
