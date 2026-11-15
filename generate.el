@@ -62,42 +62,47 @@
 									"Passed as expected"
 									:slot #'ert--stats-passed-expected
 									:compatible ':failed-unexpected
-									:test-outcome-sign "✓"):passed-unexpected
-									(list :exclusive nil
-									      :expectedp nil
-									      :expected-result-type ':failed
-									      :summary-message (cl-constantly "passed unexpectedly"):breakdown-message
-									      "Passed unexpectedly"
-									      :slot #'ert--stats-passed-unexpected
-									      :compatible ':failed-expected
-									      :test-outcome-sign "×")
-									:skipped (list :exclusive t
-										       :expectedp t
-										       :expected-result-type ':skipped
-										       :summary-message (lambda (count)
-													  (if (> count 1)
-													      "were skipped"
-													    "was skipped")):breakdown-message
-										       "Skipped"
-										       :slot #'ert--stats-skipped
-										       :compatible ':skipped
-										       :test-outcome-sign "↓"):failed-expected
-									(list :exclusive t
-									      :expectedp t
-									      :expected-result-type ':failed
-									      :summary-message (cl-constantly "failed as expected"):breakdown-message
-									      "Failed as expected"
-									      :slot #'ert--stats-failed-expected
-									      :compatible ':passed-unexpected
-									      :test-outcome-sign "✓")
-									:failed-unexpected (list :exclusive nil
-												 :expectedp nil
-												 :expected-result-type ':passed
-												 :summary-message (cl-constantly "failed unexpectedly"):breakdown-message
-												 "Failed unexpectedly"
-												 :slot #'ert--stats-failed-unexpected
-												 :compatible ':passed-expected
-												 :test-outcome-sign "×")))
+									:test-outcome-sign "✓")
+						 :passed-unexpected
+						 (list :exclusive nil
+						       :expectedp nil
+						       :expected-result-type ':failed
+						       :summary-message (cl-constantly "passed unexpectedly"):breakdown-message
+						       "Passed unexpectedly"
+						       :slot #'ert--stats-passed-unexpected
+						       :compatible ':failed-expected
+						       :test-outcome-sign "×")
+						 :skipped (list :exclusive t
+								:expectedp t
+								:expected-result-type ':skipped
+								:summary-message (lambda (count)
+										   (if (> count 1)
+										       "were skipped"
+										     "was skipped"))
+								:breakdown-message
+								"Skipped"
+								:slot #'ert--stats-skipped
+								:compatible ':skipped
+								:test-outcome-sign "↓")
+						 :failed-expected
+						 (list :exclusive t
+						       :expectedp t
+						       :expected-result-type ':failed
+						       :summary-message (cl-constantly "failed as expected")
+						       :breakdown-message
+						       "Failed as expected"
+						       :slot #'ert--stats-failed-expected
+						       :compatible ':passed-unexpected
+						       :test-outcome-sign "✓")
+						 :failed-unexpected (list :exclusive nil
+									  :expectedp nil
+									  :expected-result-type ':passed
+									  :summary-message (cl-constantly "failed unexpectedly")
+									  :breakdown-message
+									  "Failed unexpectedly"
+									  :slot #'ert--stats-failed-unexpected
+									  :compatible ':passed-expected
+									  :test-outcome-sign "×")))
 
 (defconst generate--TEST-GROUPS-PLIST (list :total-tests 0
 					    :completed-tests 0
@@ -1017,8 +1022,7 @@ INCREASE can also be larger than RANGE-MAX or even smaller than RANGE-MIN."
   (funcall (-compose #'generate--convert-calc-value-into-lisp
 		     #'math-random-float)))
 
-(cl-defun generate-random-nat-number-in-range
-    ((min max))
+(cl-defun generate-random-nat-number-in-range ((min max))
   "Returns a random number that is greater than or equal to MIN less than MAX.
 In other words, use an exclusive range: [MIN, MAX)"
   (if (eql min max)
@@ -1696,15 +1700,14 @@ Finally, apply OP to MAP."
 	   list-of-plists)))
 
 ;; list-of-n -> random-list-of
-(generate--defun-random-with-one-arg! generate-map-list-of-n-keys
-				      (count map)
-				      "Returns a list of COUNT random keys from MAP.
+(generate--defun-random! generate-map-list-of-n-keys (count map)
+  "Returns a list of COUNT random keys from MAP.
 \(fn)
 \\Returns a list of random keys from MAP.
 
 \(fn)"
-				      (generate-seq-n-random-values count
-								    (map-keys map)))
+  (generate-seq-n-random-values count
+				(map-keys map)))
 
 (cl-defun generate-data
     (&key (item-transformer #'identity)
@@ -1819,7 +1822,11 @@ to WORD-COUNT. Alias for `generate-list-of-n-words'.")
 					  #'generate-list-of-n-words)
   "Returns a random list of words.
 
-\(fn)")
+\(fn)
+\\Returns a random list of words.
+
+\(fn)
+")
 
 (defalias 'generate-random-list-of-strings
   #'generate-random-list-of-words "Returns a random list of words.
@@ -2742,9 +2749,8 @@ not have hlines.
 \(fn VAL-GENERATOR ROWS COLUMNS)
 ")
 
-(generate--defun-mv! generate-random-org-table-mv
-		     ()
-		     "This function
+(generate--defun-mv! generate-random-org-table-mv ()
+  "This function
 returns a tuple where the first value
 is the table itself, the second
 value is a list of the values
@@ -3693,212 +3699,212 @@ SYMBOL should be void-function or void-variable."
   (apply-partially #'generate-call-random-function generate--NUMBER-GENS)
   "Returns a random number.
 
-  \(fn)")
+\(fn)")
 
 (defalias 'generate-list-of-n-numbers
   (-rpartial #'generate-call-random-function-n-times generate--NUMBER-GENS)
   "Returns a random list of number.
-																																																																									   The list will have N numbers.
+The list will have N numbers.
 
 
-																																																																									   \(fn N)")
+\(fn N)")
 
 (defalias 'generate-random-number-type-twice
   (apply-partially #'generate-call-random-function-n-times 2 generate--NUMBER-GENS)
   "Returns two random numbers.
 
-  \(fn)")
+\(fn)")
 
 (defalias 'generate-random-list-of-numbers
   (apply-partially #'generate-call-random-function-random-times generate--NUMBER-GENS)
   "Returns a random list of numbers.
 
-
-																																																																				      \(fn)")
+\(fn)")
 
 (defalias 'generate-random-list
   (apply-partially #'generate-call-random-function generate--LIST-GENS)
   "Returns a random list.
 
-  \(fn)")
+\(fn)")
 
 (defalias 'generate-list-of-n-lists
   (-rpartial #'generate-call-random-function-n-times generate--LIST-GENS)
   "Returns a random list of list.
-  The list will have N lists.
+The list will have N lists.
 
 
-  \(fn N)")
+\(fn N)")
 
 (defalias 'generate-random-list-type-twice
   (apply-partially #'generate-call-random-function-n-times 2 generate--LIST-GENS)
   "Returns two random lists.
 
-  \(fn)")
+\(fn)")
 
 (defalias 'generate-random-list-of-lists
   (apply-partially #'generate-call-random-function-random-times generate--LIST-GENS)
   "Returns a random list of lists.
 
-																																																													   \(fn)")
+\(fn)")
 
 (defalias 'generate-random-vector
   (apply-partially #'generate-call-random-function generate--VECTOR-GENS)
   "Returns a random vector.
 
-  \(fn)")
+\(fn)")
 
 (defalias 'generate-list-of-n-vectors
   (-rpartial #'generate-call-random-function-n-times generate--VECTOR-GENS)
   "Returns a random list of vector.
-  The list will have N vectors.
+The list will have N vectors.
 
 
-  \(fn N)")
+\(fn N)")
 
 (defalias 'generate-random-vector-type-twice
   (apply-partially #'generate-call-random-function-n-times 2 generate--VECTOR-GENS)
   "Returns two random vectors.
 
-																																																					\(fn)")
+\(fn)")
 
 (defalias 'generate-random-list-of-vectors
   (apply-partially #'generate-call-random-function-random-times generate--VECTOR-GENS)
   "Returns a random list of vectors.
 
-  \(fn)")
+\(fn)")
 
 (defalias 'generate-random-alist
   (apply-partially #'generate-call-random-function generate--ALIST-GENS)
   "Returns a random alist.
 
-  \(fn)")
+\(fn)")
 
 (defalias 'generate-list-of-n-alists
   (-rpartial #'generate-call-random-function-n-times generate--ALIST-GENS)
   "Returns a random list of alist.
-																																													    The list will have N alists.
+The list will have N alists.
 
 
-																																													    \(fn N)")
+\(fn N)")
 
 (defalias 'generate-random-alist-type-twice
   (apply-partially #'generate-call-random-function-n-times 2 generate--ALIST-GENS)
   "Returns two random alists.
 
-  \(fn)")
+\(fn)")
 
 (defalias 'generate-random-list-of-alists
   (apply-partially #'generate-call-random-function-random-times generate--ALIST-GENS)
   "Returns a random list of alists.
 
-																																									\(fn)")
+\(fn)")
 
 (defalias 'generate-random-plist
   (apply-partially #'generate-call-random-function generate--PLIST-GENS)
   "Returns a random plist.
 
-  \(fn)")
+\(fn)")
 
 (defalias 'generate-list-of-n-plists
   (-rpartial #'generate-call-random-function-n-times generate--PLIST-GENS)
   "Returns a random list of plist.
-  The list will have N plists.
+The list will have N plists.
 
 
-  \(fn N)")
+\(fn N)")
 
 (defalias 'generate-random-plist-type-twice
   (apply-partially #'generate-call-random-function-n-times 2 generate--PLIST-GENS)
   "Returns two random plists.
 
-  \(fn)")
+\(fn)")
 
 (defalias 'generate-random-list-of-plists
   (apply-partially #'generate-call-random-function-random-times generate--PLIST-GENS)
   "Returns a random list of plists.
 
-  \(fn)")
+\(fn)")
 
 (defalias 'generate-random-hash-table
   (apply-partially #'generate-call-random-function generate--HASH-TABLE-GENS)
   "Returns a random hash-table.
 
-																																		       \(fn)")
+\(fn)")
 
 (defalias 'generate-list-of-n-hash-tables
   (-rpartial #'generate-call-random-function-n-times generate--HASH-TABLE-GENS)
   "Returns a random list of hash-table.
-  The list will have N hash-tables.
+The list will have N hash-tables.
 
 
-  \(fn N)")
+\(fn N)")
 
 (defalias 'generate-random-hash-table-type-twice
   (apply-partially #'generate-call-random-function-n-times 2 generate--HASH-TABLE-GENS)
   "Returns two random hash-tables.
 
-  \(fn)")
+\(fn)")
 
 (defalias 'generate-random-list-of-hash-tables
   (apply-partially #'generate-call-random-function-random-times generate--HASH-TABLE-GENS)
   "Returns a random list of hash-tables.
 
-  \(fn)")
+\(fn)")
 
 (defalias 'generate-random-seq
   (apply-partially #'generate-call-random-function generate--SEQ-GENS)
   "Returns a random seq.
 
-  \(fn)")
+\(fn)")
 
 (defalias 'generate-list-of-n-seqs
   (-rpartial #'generate-call-random-function-n-times generate--SEQ-GENS)
   "Returns a random list of seq.
-																											 The list will have N seqs.
+The list will have N seqs.
 
 
-																											 \(fn N)")
+\(fn N)")
 
 (defalias 'generate-random-seq-type-twice
   (apply-partially #'generate-call-random-function-n-times 2 generate--SEQ-GENS)
   "Returns two random seqs.
 
-  \(fn)")
+\(fn)")
 
 (defalias 'generate-random-list-of-seqs
   (apply-partially #'generate-call-random-function-random-times generate--SEQ-GENS)
   "Returns a random list of seqs.
 
-  \(fn)")
+\(fn)")
 
 (defalias 'generate-random-map
   (apply-partially #'generate-call-random-function generate--MAP-GENS)
   "Returns a random map.
 
-																				   \(fn)")
+\(fn)")
 
 (defalias 'generate-list-of-n-maps
   (-rpartial #'generate-call-random-function-n-times generate--MAP-GENS)
   "Returns a random list of map.
-  The list will have N maps.
+The list will have N maps.
 
 
-  \(fn N)")
+\(fn N)")
 
 (defalias 'generate-random-map-type-twice
   (apply-partially #'generate-call-random-function-n-times 2 generate--MAP-GENS)
   "Returns two random maps.
 
-  \(fn)")
+\(fn)")
 
 (defalias 'generate-random-list-of-maps
   (apply-partially #'generate-call-random-function-random-times generate--MAP-GENS)
   "Returns a random list of maps.
 
-  \(fn)")
+\(fn)")
 
-(defalias 'generate-random-value (apply-partially #'generate-call-random-function generate--ALL-GENS) "Returns a random value.")
+(defalias 'generate-random-value (apply-partially #'generate-call-random-function generate--ALL-GENS)
+  "Returns a random value.")
 
 (provide 'generate)
 ;;; generate.el ends here
