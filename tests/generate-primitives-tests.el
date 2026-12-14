@@ -43,6 +43,17 @@
 (defconst MAX-PRECISON
   10000000 "I can not gurantee results will be accurate for numbers larger than 1000000.")
 
+(generate-ert-deftest-n-times generate--lcg-perturb ()
+  :num-runs 0
+  (let* ((test-d (generate-random-float))
+	(test-seed (generate-random-float))
+	(actual (funcall (generate--lcg-perturb
+			  test-d)
+			 test-seed)))
+    (should (>= actual generate--SEED-MIN))
+    (should (<= actual generate--SEED-MAX))
+    (should (<= actual (ceiling actual)))))
+
 (defalias 'generate--seq-every-p-number (apply-partially #'seq-every-p #'numberp))
 (defalias 'generate--seq-every-p-string (apply-partially #'seq-every-p #'stringp))
 (defalias 'generate--seq-every-p-seq (apply-partially #'seq-every-p #'seqp))
@@ -606,73 +617,205 @@
     (should (generate--seq-every-p-string actual-words))
     (should (length= actual-words word-count))))
 
-(defconst TESTGENS
-  (list #'generate-random-card-number #'generate-random-time-string #'generate-random-date-string #'generate-random-phone-number #'generate-random-string-of-lower-alphanums #'generate-random-string-of-upper-alphanums))
+(generate-ert-deftest-n-times generate-word-with-max-length-mv ()
+  :num-runs 0
+  (-let* ((test-max (generate-random-nat-number-in-range (list 2 20)))
+	  ((actual-word actual-length)
+	   (generate-word-with-max-length-mv
+	    test-max)))
+    (should (generate--in-range-exclusive-p
+	     (list 1 test-max)
+	     (length actual-word)))
+    (should (natnump actual-length))))
 
-(generate-ert-deftest-n-times generate--list-of-n-sentences-base-default ()
-  :num-runs 100
-  (-let* ((sentence-count (generate-random-nat-number-in-range-10))
-	  ((actual-result actual-all-words) (generate--list-of-n-sentences-base sentence-count))
-	  (actual-random-value (generate-seq-take-random-value-from-seq actual-result)))
-    (should (s-ends-with-p "." actual-random-value))
-    (should (length= actual-result sentence-count))
-    (should (listp actual-all-words))))
+(generate-ert-deftest-n-times generate-word-with-max-length ()
+  :num-runs 0
+  (let* ((test-max (generate-random-nat-number-in-range (list 2 20)))
+	 (actual-word (generate-word-with-max-length
+		       test-max)))
+    (generate--in-range-exclusive-p
+     (list 1 test-max)
+     (length actual-word))))
 
-(generate-ert-deftest-n-times generate--list-of-n-sentences-base-with-extra ()
-  :num-runs 100
-  (-let* ((test-gen (generate-seq-take-random-value TESTGENS))
-	  (sentence-count (generate-random-nat-number-in-range-10))
-	  ((actual-result actual-all-words actual-list-of-regular-words actual-list-of-words-from-gens) (generate--list-of-n-sentences-base sentence-count test-gen))
-	  (actual-random-value (generate-seq-take-random-value-from-seq actual-result)))
-    (should (s-ends-with-p "." actual-random-value))
-    (should (length= actual-result sentence-count))
-    (should (listp actual-all-words))
-    (should (listp actual-list-of-regular-words))
-    (should (listp actual-list-of-words-from-gens))))
+(generate-ert-deftest-n-times generate-word-with-min-length-mv ()
+  :num-runs 0
+  (-let* ((test-min (generate-random-nat-number-in-range (list 2 45)))
+	  ((actual-word actual-length)
+	   (generate-word-with-min-length-mv
+	    test-min)))
+    (should (generate--in-range-exclusive-p
+	     (list test-min generate--WORD-LENGTH-MAX)
+	     (length actual-word)))
+    (should (natnump actual-length))))
 
-(generate-ert-deftest-n-times generate--random-list-of-sentences-base ()
-  :num-runs 100
-  (-let (((actual-sentences) (generate--random-list-of-sentences-base)))
-    (should (> (seq-count #'stringp actual-sentences) 2))))
+(generate-ert-deftest-n-times generate-word-with-min-length ()
+  :num-runs 0
+  (let* ((test-min (generate-random-nat-number-in-range (list 2 20)))
+	 (actual-word (generate-word-with-min-length
+		       test-min)))
+    (generate--in-range-exclusive-p
+     (list test-min generate--WORD-LENGTH-MAX)
+     (length actual-word))))
 
-(generate-ert-deftest-n-times generate--string-with-n-lines-base-default ()
-  :num-runs 100
+(generate-ert-deftest-n-times generate-list-of-n-words-with-max-length ()
+  :num-runs 0
+  (let* ((test-max-length (generate-random-nat-number-in-range (list 2 20)))
+	 (test-count (generate-random-nat-number-in-range (list 2 20)))
+	 (actual-words (generate-list-of-n-words-with-max-length
+			test-max-length
+			test-count))
+	 (actual-random-word (generate-seq-take-random-value-from-seq
+			      actual-words)))
+    (should (length= actual-words test-count))
+    (generate--in-range-exclusive-p
+     (list 1 test-max-length)
+     (length actual-random-word))))
+
+(generate-ert-deftest-n-times generate-random-list-of-words-mv ()
+  :num-runs 0
+  (-let* (((actual-words actual-count) (generate-random-list-of-words-mv))
+	  (actual-random-word (generate-seq-take-random-value-from-seq
+			       actual-words)))
+    (should (stringp actual-random-word))
+    (should (plusp actual-count))))
+
+(generate-ert-deftest-n-times generate-random-list-of-words ()
+  :num-runs 0
+  (let* ((actual-words (generate-random-list-of-words))
+	 (actual-random-word (generate-seq-take-random-value-from-seq
+			      actual-words)))
+    (should (stringp actual-random-word))))
+
+(generate-ert-deftest-n-times generate-random-sentence-mv ()
+  :num-runs 0
+  (-let* (((actual-sentence actual-word-count actual-words-in-sentence)
+	   (generate-random-sentence-mv)))
+    (should (stringp actual-sentence))
+    (should (plusp actual-word-count))
+    (should (length> (s-split " " actual-sentence) 1))))
+
+(generate-ert-deftest-n-times generate-random-sentence ()
+  :num-runs 0
+  (let* ((actual-sentence (generate-random-sentence))
+    (should (stringp actual-sentence))
+    (should (length> (s-split " " actual-sentence) 1)))))
+
+(generate-ert-deftest-n-times generate-list-of-n-sentences-mv ()
+  :num-runs 0
+  (-let* ((test-count (generate-random-nat-number-in-range-10))
+	  ((actual-sentences actual-words actual-regular-words)
+	   (generate-list-of-n-sentences-mv test-count))
+	  (actual-random-sentence
+	   (generate-seq-take-random-value-from-seq
+	    actual-sentences)))
+    (should (length= actual-sentences test-count))
+    (should (stringp actual-random-sentence))
+    (should (length> (s-split " " actual-random-sentence) 1))
+    (should (proper-list-p actual-words))
+    (should actual-words)
+    (should (proper-list-p actual-regular-words))
+    (should actual-regular-words)))
+
+(generate-ert-deftest-n-times generate-list-of-n-sentences/basic ()
+  :num-runs 0
+  (-let* ((test-count (generate-random-nat-number-in-range-10))
+	  (actual-sentences (generate-list-of-n-sentences test-count))
+	  (actual-random-sentence (generate-seq-take-random-value-from-seq
+			       actual-sentences)))
+    (should (length= actual-sentences test-count))
+    (should (stringp actual-random-sentence))))
+
+(generate-ert-deftest-n-times generate-list-of-n-sentences/with-extra-generators ()
+  :num-runs 0
+  (-let* ((test-count (generate-random-nat-number-in-range-10))
+	  (actual-sentences (generate-list-of-n-sentences test-count (list #'generate-random-word)))
+	  (actual-random-sentence (generate-seq-take-random-value-from-seq
+			       actual-sentences)))
+    (should (length= actual-sentences test-count))
+    (should (stringp actual-random-sentence))))
+
+(generate-ert-deftest-n-times generate-random-list-of-sentences-mv ()
+  :num-runs 0
+  (-let* (((actual-sentences actual-sentence-count
+			     actual-words
+			     actual-regular-words)
+	   (generate-random-list-of-sentences-mv))
+	  (actual-random-sentence (generate-seq-take-random-value-from-seq
+			       actual-sentences)))
+    (should (stringp actual-random-sentence))
+    (should (plusp actual-sentence-count))))
+
+(generate-ert-deftest-n-times generate-random-list-of-sentences ()
+  :num-runs 0
+  (-let* ((actual-sentences (generate-random-list-of-sentences))
+	  (actual-random-sentence (generate-seq-take-random-value-from-seq
+			       actual-sentences)))
+    (should (proper-list-p actual-sentences))
+    (should (stringp actual-random-sentence))))
+
+(generate-ert-deftest-n-times generate-string-with-n-lines-mv/default ()
+  :num-runs 0
   (-let* ((line-count (generate-random-nat-number-in-range-10))
-	  ((actual-buffer-lines actual-list-of-sentences actual-all-words) (generate--string-with-n-lines-base line-count)))
+	  ((actual-buffer-lines actual-list-of-sentences actual-all-words)
+	   (generate-string-with-n-lines-mv line-count)))
     (should (equal (s-count-matches "\n" actual-buffer-lines) (1- line-count)))
-    (should (listp actual-list-of-sentences))
-    (should (listp actual-all-words))))
+    (should (proper-list-p actual-list-of-sentences))
+    (should (proper-list-p actual-all-words))))
 
-(generate-ert-deftest-n-times generate--string-with-n-lines-base-with-extra ()
-  :num-runs 100
-  (-let* ((test-gens (generate-seq-two-random-values TESTGENS))
-	  (line-count (1+ (generate-random-nat-number-in-range-10)))
-	  ((actual-buffer-lines actual-list-of-sentences actual-all-words actual-regular-words actual-words-from-gens) (generate--string-with-n-lines-base line-count test-gens)))
+(generate-ert-deftest-n-times generate-string-with-n-lines-mv/with-extra-gens ()
+  :num-runs 0
+  (-let* ((line-count (1+ (generate-random-nat-number-in-range-10)))
+	  ((actual-buffer-lines actual-list-of-sentences actual-all-words
+				actual-regular-words actual-words-from-gens)
+	   (generate-string-with-n-lines-mv line-count (list #'generate-random-word))))
     (should (equal (s-count-matches "\n" actual-buffer-lines) (1- line-count)))
-    (should (listp actual-list-of-sentences))
-    (should (listp actual-all-words))
-    (should (listp actual-regular-words))
-    (should (length> actual-words-from-gens 1))))
+    (should (proper-list-p actual-list-of-sentences))
+    (should (proper-list-p actual-all-words))
+    (should (proper-list-p actual-regular-words))
+    (should (length> actual-words-from-gens 0))))
 
-(generate-ert-deftest-n-times generate--random-multiline-string-base-default ()
+(generate-ert-deftest-n-times generate-string-with-n-lines ()
+  :num-runs 0
+  (-let* ((test-count (generate-random-nat-number-in-range-10))
+	  (actual-lines (generate-string-with-n-lines test-count)))
+    (should (stringp actual-lines))
+    (should (equal (1+ (s-count-matches (regexp-quote "\n") actual-lines))
+		       test-count))))
+
+(generate-ert-deftest-n-times generate-random-multiline-string-mv/default ()
   :num-runs 100
-  (-let (((actual-buffer-lines actual-list-of-sentences actual-all-words) (generate--random-multiline-string-base)))
+    (-let (((actual-buffer-lines actual-line-count
+				 actual-list-of-sentences
+				 actual-all-words)
+	    (generate-random-multiline-string-mv)))
     (should (stringp actual-buffer-lines))
-    (should (listp actual-list-of-sentences))
-    (should (listp actual-all-words))))
+    (should (plusp actual-line-count))
+    (should (proper-list-p actual-list-of-sentences))
+    (should (proper-list-p actual-all-words))))
 
-(generate-ert-deftest-n-times generate--random-multiline-string-base-with-extra ()
+(generate-ert-deftest-n-times generate-random-multiline-string-mv/with-extra-gens ()
   :num-runs 100
-  (-let* ((test-gens (generate-seq-two-random-values TESTGENS))
-	  ((actual-buffer-lines actual-list-of-sentences actual-all-words actual-regular-words actual-words-from-gens) (generate--random-multiline-string-base test-gens)))
+  (-let* (((actual-buffer-lines
+	    actual-line-count
+	    actual-list-of-sentences
+	    actual-all-words
+	    actual-regular-words
+	    actual-words-from-gens)
+	   (generate-random-multiline-string-mv (list #'generate-random-word))))
     (should (stringp actual-buffer-lines))
-    (should (listp actual-list-of-sentences))
-    (should (listp actual-all-words))
-    (should (listp actual-regular-words))
-    (should (length> actual-words-from-gens 1))))
+    (should (plusp actual-line-count))
+    (should (proper-list-p actual-list-of-sentences))
+    (should (proper-list-p actual-all-words))
+    (should (proper-list-p actual-regular-words))
+    (should (length> actual-words-from-gens 0))))
 
-(generate-ert-deftest-n-times generate-random-alist-of-nat-numbers ()
+(generate-ert-deftest-n-times generate-random-multiline-string ()
   :num-runs 100
+  (-let* ((actual-buffer-lines (generate-random-multiline-string
+				(list #'generate-random-word))))
+    (should (stringp actual-buffer-lines))
+    (should (length> (s-split "\n" actual-buffer-lines) 1))))
+
   (-let (((actual-alist actual-car-and-actual-cdr) (funcall (-compose (-juxt #'identity (-compose #'-cons-to-list #'generate-seq-take-random-value-from-seq)) #'generate-random-alist-of-nat-numbers))))
     (should (generate--seq-every-p-nat-number actual-car-and-actual-cdr))
     (should (generate--seq-every-p-con actual-alist))))

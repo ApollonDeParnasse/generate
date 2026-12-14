@@ -150,6 +150,14 @@
 (defconst generate--NATURALNUMBERS (list 1 most-positive-fixnum))
 (defconst generate--TRILLION 1000000000000)
 (defconst generate--PUNCTUATION (list "," ":" "." ";" "/" "-"))
+(defconst generate--WORD-LENGTH-MAX 46)
+
+(defconst generate--lcgM 2147483647)
+(defconst generate--lcgA 48271)
+(defconst generate--lcgC 0)
+
+(defconst generate--SEED-MIN 1)
+(defconst generate--SEED-MAX 2147483647)
 
 (defgroup generate nil "Random generators for testing."
   :tag "generate"
@@ -393,11 +401,17 @@ If NUM-RUNS is not specified, your test will be defined 100 times.
 						nil):file-name,(or (macroexp-file-name)
 						buffer-file-name))))))))
 
-(defconst generate--SYMBOL-TO-HIGHLIGHT (list "generate-ert-deftest-n-times" "generate--defalias-mv!"
-					      "generate--defun-mv!" "generate--defun-random!"
-					      "generate-with-buffer-with-text" "generate-with-buffer-with-org-table-without-hlines"
+(defconst generate--SYMBOL-TO-HIGHLIGHT (list "generate-ert-deftest-n-times"
+					      "generate--defalias-mv!"
+					      "generate--defun-mv!"
+					      "generate--defun-random!"
+					      "generate--defalias-random-mv!"
+					      "generate--defun-random-mv!"
+					      "generate-with-buffer-with-text"
+					      "generate-with-buffer-with-org-table-without-hlines"
 					      "generate-with-buffer-with-org-table-with-hlines"
-					      "generate-with-buffer-with-org-table" "generate-with-buffer-with-random-org-table"))
+					      "generate-with-buffer-with-org-table"
+					      "generate-with-buffer-with-random-org-table"))
 
 (defun generate--create-symbol-regex (symbol-name)
   (format "(\\(\\<%s\\)\\>\\s *\\(\\(?:\\sw\\|\\s_\\)+\\)?"
@@ -1014,6 +1028,17 @@ INCREASE can also be larger than RANGE-MAX or even smaller than RANGE-MIN."
   "Convert N into a number between 0 and 9.")
 (defalias 'generate--get-next-num-between-zero-and-nine-string (-compose #'number-to-string #'generate--get-next-number-between-zero-and-nine)
   "Convert N into a string that is a number between 0 and 9.")
+
+(cl-defun generate--lcg-perturb (d &optional (A generate--lcgA)
+				(M generate--lcgM))
+  (lambda (seed)
+    (-> seed
+	 (* A)
+	 (+ d)
+	 (mod M))))
+
+(cl-defun generate--lcg-next (seed &optional (d generate--lcgC))
+  (funcall (generate--lcg-perturb d) seed))
 
 (defalias 'generate--random-nat-number (apply-partially #'calcFunc-random most-positive-fixnum))
 
@@ -1753,19 +1778,19 @@ The subseq will start at LAST-END
 and end at CURRENT-END.  The subseq
 will be consed onto WORDS."
   (let* ((current-word-end (+ last-end current-end))
-	 (current-word (seq-subseq string-of-characters last-end
+	 (current-word (substring string-of-characters last-end
 				   current-word-end)))
     (list (cons current-word words)
 	  current-word-end)))
 
-(defun generate--list-of-n-words-helper (word-lengths string-of-characters)
+(defun generate--list-of-n-words-helper (string-of-characters word-lengths)
   "Helper function used by generate-list-of-n-words.
 Chops STRING-OF-CHARACTERS into a list of words.
 The length of each word corresponds to a value in WORD-LENGTHS."
   (-let* (((first-word-length rest-of-list)
 	   (funcall (-juxt #'car #'cdr)
 		    word-lengths))
-	  (first-word (list (seq-subseq string-of-characters 0 first-word-length)))
+	  (first-word (list (substring string-of-characters 0 first-word-length)))
 	  (initial-value (list first-word first-word-length)))
     (funcall (-compose #'seq-first
 		       (apply-partially #'seq-reduce
@@ -1797,30 +1822,96 @@ to CHARACTER-COUNT."
 (defalias 'generate-random-string #'generate-random-word
   "Returns a random string. Alias for `generate-random-word'.")
 
+(generate--defalias-mv! generate-word-with-max-length-mv
+    (-compose
+     (-juxt #'generate-n-length-word #'identity)
+     #'generate-random-nat-number-in-range
+     (apply-partially #'list 1))
+  "Returns a list with a random word and the length of the word.
+The length of the word is guaranteed to
+be greater than or equal to 1 and less
+than MAX.
+
+\(fn MAX).
+\\Returns a random word.
+The length of the word is guranateed to
+be greater than or equal to 1 and less
+than MAX.
+
+\(fn MAX).")
+
+(generate--defalias-mv! generate-word-with-min-length-mv
+    (-compose
+     (-juxt #'generate-n-length-word #'identity)
+     #'generate-random-nat-number-in-range
+     (-rpartial #'list generate--WORD-LENGTH-MAX))
+  "Returns a list with a random word and the length of the word.
+The length of the word is guaranteed to
+be greater than or equal to MIN and less
+than 46 (the longest word in the english dictionary
+has 45 letters).
+
+\(fn MIN).
+\\Returns a random word.
+The length of the word is guranateed to
+be greater than or equal to MIN and less
+than 46 (the longest word in the english dictionary
+has 45 letters).
+
+\(fn MIN).")
+
+(cl-defun generate--list-of-n-words-unfolder (func n)
+  "Unless CALL-NUM is equal to N, call FUNC with CALL-NUM as arg."
+  (-lambda ((seed total-words))
+    (unless (equal n total-words)
+    (-let* (((next-word-length next-seed) (funcall func seed))
+	    (new-total-words (1+ total-words)))
+      (cons next-word-length (list next-seed new-total-words))))))
+
 (defun generate-list-of-n-words (word-count)
   "Returns a random list of words.
 The number of words will be equal to WORD-COUNT."
-  (-let* (((word-lengths character-count)
-	   (funcall (-compose (-juxt #'identity #'-sum)
-			      #'generate-shuffle-list
-			      #'-iota)
-		    word-count
-		    (generate-random-nat-number-in-range (list 3 6))))
-	  (string-of-characters (generate-n-length-word character-count))
-	  (words (generate--list-of-n-words-helper word-lengths
-						   string-of-characters)))
-    (if (length> words word-count)
-	(butlast words)
-      words)))
+  (-let* ((func (lambda (seed)
+		  (let* ((next-seed (generate--lcg-next seed))
+			 (next-word (generate--non-zero-bounded-modular-addition
+				     (list 1 10) next-seed 0)))
+		    (list next-word next-seed))))
+	  ;; this is temporary - lcg is the future
+	  (seed (generate-random-nat-number))
+	  (word-lengths (-unfold
+			 (generate--list-of-n-words-unfolder
+			  func
+			  word-count)
+			 (list seed 0)))
+	  (character-count (-sum word-lengths))
+	  (string-of-characters (generate-n-length-word
+				 character-count)))
+    (generate--list-of-n-words-helper
+     string-of-characters
+     word-lengths)))
 
 (defalias 'generate-list-of-n-strings #'generate-list-of-n-words
   "Returns a random list of words.
 The number of words will be equal
 to WORD-COUNT. Alias for `generate-list-of-n-words'.")
 
-(defalias 'generate-random-list-of-words (generate-default-convert-n-gen-to-random
-					  #'generate-list-of-n-words)
-  "Returns a random list of words.
+(defun generate-list-of-n-words-with-max-length (max-len word-cnt)
+  "Returns a list of words whose length will be equal to WORD-CNT.
+The length of each word will be less than or equal to MAX-LEN."
+  (->> word-cnt
+       (generate-list-of-n-words)
+       (mapcar (lambda (word)
+		 (if (length> word max-len)
+		     (substring word 0 max-len)
+		   word)))))
+
+(generate--defalias-mv! generate-random-list-of-words-mv
+    (generate--default-convert-n-gen-to-random-mv
+     #'generate-list-of-n-words)
+  "Returns a tuple of type (LIST INTEGER).
+The first value in the tuple is the requested
+list of words.  The second value is the length
+of the list.
 
 \(fn)
 \\Returns a random list of words.
@@ -1832,30 +1923,42 @@ to WORD-COUNT. Alias for `generate-list-of-n-words'.")
   #'generate-random-list-of-words "Returns a random list of words.
 Alias for `generate-random-list-of-words'.")
 
-(defun generate-random-sentence ()
-  "Returns a random sentence."
-  (concat (s-join " "
-		  (generate-random-list-of-words))
-	  "."))
+(generate--defun-mv! generate-random-sentence-mv ()
+  "Returns a tuple of type (STRING INTEGER).
+The first value in the tuple is the requested
+string.  The second value is the length
+of the list.
+\(fn)
+\\Returns a random sentence.
 
-(defalias 'generate-random-list-of-unique-strings (-compose #'-uniq #'generate-random-list-of-words)
-  "Returns a random list of strings.
-Each string is guranteed to be unique.")
+\(fn)
+"
+  (let* ((word-count (generate--random-nat-number-in-range-2-to-25))
+	 (words (generate-list-of-n-words word-count))
+	 (sentence (concat (s-join " " words) ".")))
+    (list sentence word-count)))
 
-(defun generate--list-of-n-sentences-base (sentence-count &optional extra-generators)
-  "Returns a list of sentences.
-The number of lines will be equal to SENTENCE-COUNT.
-The keyword :EXTRA-GENERATORS takes a list.
+(generate--defun-random-mv! generate-list-of-n-sentences-mv (n &optional extra-generators)
+  "Returns a <random> list of <N> sentences.
+<mv> Also returns <random-mv> the sentence count,
+<random-mv> a list that contains each individual word in
+each sentence, a list of the words that were generated by
+the function itself and a list of the words that were generated
+by the functions in EXTRA-GENERATORS. <mv>
+
+The optional argument EXTRA-GENERATORS takes a list of generators.
 Each generator must take no arguments and a return a string.
-Each generator will be called a random number of times."
-  (-let* ((multiple (generate-random-nat-number-in-range (list 3 10)))
-	  (word-count (* multiple sentence-count))
+Each generator will be called a random number of times.
+
+random-name: generate-random-list-of-sentences-mv"
+  (-let* ((multiple (generate-random-nat-number-in-range (list 3 6)))
+	  (word-count (* multiple n))
 	  (list-of-regular-words (generate-list-of-n-words word-count))
 	  (list-of-words-from-gens (-flatten-n 1
 					       (generate-call-each-function-random-times
 						extra-generators)))
 	  ((sentence-slices all-words)
-	   (funcall (-compose (-juxt (-compose (apply-partially #'take sentence-count)
+	   (funcall (-compose (-juxt (-compose (apply-partially #'take n)
 					       (-rpartial #'seq-split multiple))
 				     #'identity)
 			      #'generate-shuffle-list
@@ -1868,58 +1971,28 @@ Each generator will be called a random number of times."
     (list sentences all-words list-of-regular-words
 	  list-of-words-from-gens)))
 
-(defun generate-list-of-n-sentences (n)
-  "Returns a list of N sentences."
-  (funcall (-compose #'car #'generate--list-of-n-sentences-base)
-	   n))
+(generate--defun-random-mv! generate-string-with-n-lines-mv (n &optional extra-generators)
+  "Returns a <random> multiline string with <N> lines.
+<mv> Also returns <random-mv> the line count, <<random-mv>>
+a list with all of the words that are included in the string,
+a list of all of the words that were generated by the function itself
+and a finally a list of words that were generated by any of the
+EXTRA-GENERATORS. <mv>
 
-(defun generate--random-list-of-sentences-base ()
-  "Returns a random list of sentences."
-  (generate--list-of-n-sentences-base (generate-random-nat-number-in-range (list 3 5))))
+The optional argument EXTRA-GENERATORS takes a list of functions.
+Each function must take no arguments and return a string.  Each
+generator will be called a random number of times.
 
-(defun generate-random-list-of-sentences ()
-  "Returns a random list of sentences."
-  (funcall (-compose #'car #'generate--random-list-of-sentences-base)))
-
-(defun generate--string-with-n-lines-base (line-count &optional extra-generators)
-  "Returns a multiline string.
-The string is formed by a joining a random list of sentences
-on new-lines.  The number of lines
-will be equal to LINE-COUNT.  The keyword
-:EXTRA-GENERATORS takes a list of functions.
-Each function must take no arguments and a
-return a string.  Each generator will be called
-a random number of times."
+random-name: generate-random-multiline-string-mv"
   (-let* (((list-of-sentences list-of-all-words list-of-alpha-words
 			      list-of-words-from-gens)
-	   (generate--list-of-n-sentences-base line-count
-					       extra-generators)))
+	   (generate-list-of-n-sentences-mv
+	    n extra-generators)))
     (list (s-join "\n" list-of-sentences)
 	  list-of-sentences
 	  list-of-all-words
 	  list-of-alpha-words
 	  list-of-words-from-gens)))
-
-(defun generate-string-with-n-lines (n)
-  "Returns a string with N lines."
-  (funcall (-compose #'car #'generate--string-with-n-lines-base)
-	   n))
-
-(defun generate--random-multiline-string-base (&optional extra-generators)
-  "Returns a multiline string.
-The string is formed by a joining
-a random list of sentences on new-lines.
-The keyword :EXTRA-GENERATORS takes a
-list of functions.  Each function must
-take no arguments and a return a string.
-Each generator will be called
-a random number of times."
-  (generate--string-with-n-lines-base (generate-random-nat-number-in-range (list 2 5))
-				      extra-generators))
-
-(defalias 'generate-random-multiline-string (-compose #'car #'generate--random-multiline-string-base)
-  "Returns a random string.
-The string is guranteed to have multiple lines.")
 
 (defalias 'generate-list-of-nat-numbers #'generate-data
   "Returns a random list of natural numbers.
@@ -2181,7 +2254,7 @@ The cdr will b a vector.")
   "Returns a list with N symbols.")
 
 (defalias 'generate-random-list-of-symbols (-compose (apply-partially #'mapcar #'make-symbol)
-						     #'generate-random-list-of-unique-strings)
+						     #'generate-random-list-of-strings)
   "Returns a random list of symbols.")
 
 (defalias 'generate-random-boolean (apply-partially #'generate-seq-take-random-value-from-seq
@@ -2766,16 +2839,16 @@ The returned table may or
 may not have hlines.
 
 \(fn)"
-		     (-let* ((rows (generate-random-nat-number-in-range (list 2 10)))
-			     (columns (generate-random-nat-number-in-range (list 2 10)))
-			     (test-cell-values (generate-list-of-n-words columns))
-			     (val-generator (-lambda ((x y))
-					      (generate-nth-mod (+ x y)
-								test-cell-values)))
-			     ((table table-values)
-			      (generate-org-table-mv val-generator rows
-						     columns)))
-		       (list table table-values rows columns)))
+  (-let* ((rows (generate-random-nat-number-in-range (list 2 10)))
+	  (columns (generate-random-nat-number-in-range (list 2 10)))
+	  (test-cell-values (generate-list-of-n-words columns))
+	  (val-generator (-lambda ((x y))
+			   (generate-nth-mod (+ x y)
+					     test-cell-values)))
+	  ((table table-values)
+	   (generate-org-table-mv val-generator rows
+				  columns)))
+    (list table table-values rows columns)))
 
 (defun generate--with-buffer-with-org-table-helper (gen gen-args body)
   "Use GEN and GEN-ARGS to create an org-table.
