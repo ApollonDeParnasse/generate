@@ -118,7 +118,7 @@ argument DOCSTRING specifies the documentation string for SYMBOL."
 \(fn ARGSLIST)")
 
 (defmacro generate--defun-mv! (name argslist &rest args)
-  "Return the multiple values version and the regular version of a generator function."
+  "Return the multiple values version and the regular version of a generator."
   (declare (doc-string 3) (indent 2))
   (-let* (((docstring decls body) (generate--defun-partition-body args))
 	  ((mv-docstring regular-docstring) (generate--split-def!-docstring docstring))
@@ -149,27 +149,157 @@ argument DOCSTRING specifies the documentation string for SYMBOL."
        (defun ,random-name ,random-argslist
          ,random-docstring
 	 ,decls
-	 (funcall (generate-default-convert-n-gen-to-random #',name))))))
+	 (funcall (generate-default-convert-n-gen-to-random #',name)
+		  ,@random-argslist)))))
 
-(defmacro generate--defun-random-with-one-arg! (name argslist &rest args)
-  "Return a generator function and a randomized version of the function."
+(defun generate--get-mv-and-sv-random-name (docstring)
+  (->> docstring
+       (s-split "\n")
+       (-last-item)
+       (s-split ": ")
+       (-last-item)
+       (funcall
+	(-juxt #'intern
+	       (-compose #'intern
+			 (-partial #'s-replace "-mv" ""))))))
+
+(defun generate--normalize-spacing (str)
+  (->> str
+       (s-replace "  " " ")
+       (s-trim)))
+
+(defun generate--keep-variable-word (str marker)
+  (let ((variable-word (->> marker
+			    (s-chop-right 1)
+			    (s-chop-left 1))))
+    (->> str
+	 (s-replace marker variable-word)
+	 (generate--normalize-spacing))))
+
+(defun generate--remove-variable-word (str marker)
+  (->> str
+       (s-replace marker "")
+       (generate--normalize-spacing)))
+
+(defun generate--remove-all-words-between (str marker)
+  (-let* ((((start . _) (_ . end))
+	   (s-matched-positions-all (regexp-quote marker) str))
+	  (subseq-to-remove (substring str start end)))
+    (->> str
+     (s-replace subseq-to-remove "")
+     (generate--normalize-spacing))))
+
+(defun generate--keep-all-words-between (str marker)
+  (->> str
+   (s-replace marker "")
+   (generate--normalize-spacing)))
+
+(defun generate--maybe-trim-string (str)
+  "Trim STR if STR is not just whitespace"
+  (if (s-match "\\w" str)
+      (s-trim str)
+    str))
+
+(cl-defun generate--create-docstring-for-gen-type-x (&key keep-between
+							  remove-between
+							  keep
+							  remove)
+  (lambda (docstring)
+    (-let* (((docstring-head docstring-tail)
+	     (->> docstring
+		  (seq-reduce #'generate--remove-all-words-between
+			      remove-between)
+		  (seq-reduce #'generate--keep-all-words-between
+			      keep-between)
+		  (seq-reduce #'generate--remove-variable-word
+			      remove)
+		  (seq-reduce #'generate--keep-variable-word
+			      keep)
+		  (s-split (regexp-quote "."))
+		  (funcall (-juxt #'car #'cdr))))
+	    (formatted-tail (with-temp-buffer
+			      (insert (s-join "." docstring-tail))
+			      (repunctuate-sentences)
+			      (fill-paragraph)
+			      (buffer-string)))
+	    (trimmed-tail (->> formatted-tail
+			       (s-split "\n")
+			       (mapcar #'generate--maybe-trim-string)
+			       (s-join "\n")
+			       (s-trim))))
+      (format "%s.\n%s" docstring-head
+	      trimmed-tail))))
+
+(defalias 'generate--create-mv-regular-docstring
+  (generate--create-docstring-for-gen-type-x
+   :keep-between (list "<mv>")
+   :remove-between (list "<random-mv>")
+   :keep (list "<N>")
+   :remove (list "<random>")))
+
+(defalias 'generate--create-sv-regular-docstring
+  (generate--create-docstring-for-gen-type-x
+   :remove-between (list "<mv>")
+   :keep (list "<N>")
+   :remove (list "<random>")))
+
+(defalias 'generate--create-mv-random-docstring
+  (generate--create-docstring-for-gen-type-x
+   :keep-between (list "<mv>" "<random-mv>")
+   :keep (list "<random>")
+   :remove (list "<N>")))
+
+(defalias 'generate--create-sv-random-docstring
+  (generate--create-docstring-for-gen-type-x
+   :remove-between (list "<mv>")
+   :keep (list "<random>")
+   :remove (list "<N>")))
+
+(defalias 'generate--create-defun-random-mv-docstrings
+  (-juxt #'generate--create-mv-regular-docstring
+	    #'generate--create-sv-regular-docstring
+	    #'generate--create-sv-random-docstring
+	    #'generate--create-mv-random-docstring))
+
+(defmacro generate--defun-random-mv! (name argslist &rest args)
+  "Define four different versions of a generator function.
+The following versions will be defined:
+
+- The multiple-values/non-random version
+- The single-value/non-random version
+- The multiple-values/random version
+- The single-value/random version"
   (declare (doc-string 3) (indent 2))
-  (-let* (((docstring decls body) (generate--defun-partition-body args))
-	  ((regular-docstring random-docstring)
-	   (generate--split-def!-docstring docstring))
-	  (random-name (generate--create-random-name-for-def name))
-          (random-argslist (cdr argslist))
-	  (random-argslist-minus-arg-mods
-	   (generate--remove-arg-modifiers-from-argslist random-argslist)))
+  (-let* (((raw-docstring decls body) (generate--defun-partition-body args))
+	  (docstring (->> raw-docstring
+		      (s-index-of "\nrandom-name")
+		      (substring raw-docstring 0)
+		      (s-trim)))
+	  ((mv-regular-docstring sv-regular-docstring sv-random-docstring mv-random-docstring)
+	   (generate--create-defun-random-mv-docstrings docstring))
+	  (sv-regular-name (generate--convert-mv-name-into-sv-name name))
+	  ((mv-random-name sv-random-name) (generate--get-mv-and-sv-random-name raw-docstring))
+	  (random-argslist (cdr argslist))
+	  (regular-argslist-minus-arg-mods (generate--remove-arg-modifiers-from-argslist argslist))
+	  (random-argslist-minus-arg-mods (generate--remove-arg-modifiers-from-argslist (cdr argslist))))
     `(progn
        (defun ,name ,argslist
-         ,regular-docstring
-         ,@body)
-       (defun ,random-name ,random-argslist
-         ,random-docstring
+         ,mv-regular-docstring
 	 ,decls
-	 (funcall (generate-default-convert-n-gen-to-random-with-arg #',name)
-		  ,@random-argslist-minus-arg-mods)))))
+         ,@body)
+       (defun ,sv-regular-name ,argslist
+         ,sv-regular-docstring
+	 ,decls
+	 (car (,name ,@regular-argslist-minus-arg-mods)))
+       (defun ,mv-random-name ,random-argslist
+         ,mv-random-docstring
+	 ,decls
+	 (funcall (generate--default-convert-mv-n-gen-to-random #',name)
+		  ,@random-argslist-minus-arg-mods))
+       (defun ,sv-random-name ,random-argslist
+         ,sv-random-docstring
+	 ,decls
+	 (car (,mv-random-name ,@random-argslist-minus-arg-mods))))))
 
 (provide 'generate-macs)
 ;;; generate-macs.el ends here

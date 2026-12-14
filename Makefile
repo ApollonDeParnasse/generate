@@ -38,6 +38,13 @@ test-org: clean
 		 -l generate-org-mode-tests.el \
 		 --eval "(generate-run-tests-batch-and-exit)";
 
+test-docstrings: ## Run tests for docstring generators
+test-docstrings: clean
+	$(EMACS) --batch -L . \
+		 $(LOAD_PATH) \
+		 -l generate-docstrings-tests.el \
+		 --eval "(generate-run-tests-batch-and-exit)";
+
 scratch: clean
 	$(EMACS) --batch -L . \
 		 $(LOAD_PATH) \
