@@ -49,81 +49,88 @@
 
 (defvar generate--FILE-EXTENSIONS)
 (defconst generate--TEST-IDENTIFIER "gen-ert")
-(defconst generate--DEFAULT-OUTCOMES (list :passed-expected :passed-unexpected
-					   :skipped :failed-unexpected
-					   :failed-expected))
+(defconst generate--DEFAULT-OUTCOMES
+  (list :passed-expected :passed-unexpected
+	:skipped :failed-unexpected
+	:failed-expected))
 
-(defconst generate--EXPECTED-RESULT-TYPES (list ':passed ':skipped':failed))
+(defconst generate--EXPECTED-RESULT-TYPES
+  (list ':passed ':skipped':failed))
 
-(defconst generate--DEFAULT-OUTCOMES-PLIST (list :passed-expected (list :exclusive t
-									:expectedp t
-									:expected-result-type ':passed
-									:summary-message (cl-constantly "passed as expected"):breakdown-message
-									"Passed as expected"
-									:slot #'ert--stats-passed-expected
-									:compatible ':failed-unexpected
-									:test-outcome-sign "✓")
-						 :passed-unexpected
-						 (list :exclusive nil
-						       :expectedp nil
-						       :expected-result-type ':failed
-						       :summary-message (cl-constantly "passed unexpectedly"):breakdown-message
-						       "Passed unexpectedly"
-						       :slot #'ert--stats-passed-unexpected
-						       :compatible ':failed-expected
-						       :test-outcome-sign "×")
-						 :skipped (list :exclusive t
-								:expectedp t
-								:expected-result-type ':skipped
-								:summary-message (lambda (count)
-										   (if (> count 1)
-										       "were skipped"
-										     "was skipped"))
-								:breakdown-message
-								"Skipped"
-								:slot #'ert--stats-skipped
-								:compatible ':skipped
-								:test-outcome-sign "↓")
-						 :failed-expected
-						 (list :exclusive t
-						       :expectedp t
-						       :expected-result-type ':failed
-						       :summary-message (cl-constantly "failed as expected")
-						       :breakdown-message
-						       "Failed as expected"
-						       :slot #'ert--stats-failed-expected
-						       :compatible ':passed-unexpected
-						       :test-outcome-sign "✓")
-						 :failed-unexpected (list :exclusive nil
-									  :expectedp nil
-									  :expected-result-type ':passed
-									  :summary-message (cl-constantly "failed unexpectedly")
-									  :breakdown-message
-									  "Failed unexpectedly"
-									  :slot #'ert--stats-failed-unexpected
-									  :compatible ':passed-expected
-									  :test-outcome-sign "×")))
+(defconst generate--DEFAULT-OUTCOMES-PLIST
+  (list :passed-expected
+	(list :exclusive t
+	      :expectedp t
+	      :expected-result-type ':passed
+	      :summary-message (cl-constantly "passed as expected")
+	      :breakdown-message "Passed as expected"
+	      :slot #'ert--stats-passed-expected
+	      :compatible ':failed-unexpected
+	      :test-outcome-sign "✓")
+	:passed-unexpected
+	(list :exclusive nil
+	      :expectedp nil
+	      :expected-result-type ':failed
+	      :summary-message (cl-constantly "passed unexpectedly")
+	      :breakdown-message  "Passed unexpectedly"
+	      :slot #'ert--stats-passed-unexpected
+	      :compatible ':failed-expected
+	      :test-outcome-sign "×")
+	:skipped
+	(list :exclusive t
+	      :expectedp t
+	      :expected-result-type ':skipped
+	      :summary-message (lambda (count)
+				 (if (> count 1)
+				     "were skipped"
+				   "was skipped"))
+	      :breakdown-message "Skipped"
+	      :slot #'ert--stats-skipped
+	      :compatible ':skipped
+	      :test-outcome-sign "↓")
+	:failed-expected
+	(list :exclusive t
+	      :expectedp t
+	      :expected-result-type ':failed
+	      :summary-message (cl-constantly "failed as expected")
+	      :breakdown-message "Failed as expected"
+	      :slot #'ert--stats-failed-expected
+	      :compatible ':passed-unexpected
+	      :test-outcome-sign "✓")
+	:failed-unexpected
+	(list :exclusive nil
+	      :expectedp nil
+	      :expected-result-type ':passed
+	      :summary-message (cl-constantly "failed unexpectedly")
+	      :breakdown-message "Failed unexpectedly"
+	      :slot #'ert--stats-failed-unexpected
+	      :compatible ':passed-expected
+	      :test-outcome-sign "×")))
 
-(defconst generate--TEST-GROUPS-PLIST (list :total-tests 0
-					    :completed-tests 0
-					    :passed-expected 0
-					    :passed-unexpected 0
-					    :skipped 0
-					    :failed-expected 0
-					    :failed-unexpected 0
-					    :test-results nil
-					    :duration 0
-					    :test-start-times nil
-					    :test-end-times nil
-					    :expected-result-type ':passed))
+(defconst generate--TEST-GROUPS-PLIST
+  (list :total-tests 0
+	:completed-tests 0
+	:passed-expected 0
+	:passed-unexpected 0
+	:skipped 0
+	:failed-expected 0
+	:failed-unexpected 0
+	:test-results nil
+	:duration 0
+	:test-start-times nil
+	:test-end-times nil
+	:expected-result-type ':passed))
 
-(defconst generate--PREDICATES (list #'numberp #'integerp #'floatp #'stringp
-				     #'listp #'consp #'mapp #'seqp #'characterp
-				     #'booleanp))
+(defconst generate--PREDICATES
+  (list #'numberp #'integerp #'floatp #'stringp
+	#'listp #'consp #'mapp #'seqp #'characterp
+	#'booleanp))
 
-(defconst generate--SECONDS-IN-A-YEAR (* 60 60 24 30 12))
+(defconst generate--SECONDS-IN-A-YEAR
+  (* 60 60 24 30 12))
 
-(defconst generate--SECONDS-IN-TEN-YEARS (* generate--SECONDS-IN-A-YEAR 10))
+(defconst generate--SECONDS-IN-TEN-YEARS
+  (* generate--SECONDS-IN-A-YEAR 10))
 
 (defconst generate--FIVERANGE (list 1 5))
 (defconst generate--ZEROTENRANGE (list 0 10))
@@ -145,11 +152,14 @@
 (defconst generate--FIFTYRANGE (list 1 50))
 (defconst generate--DEFAULTRANDOMNUMBERRANGE (list 1 255))
 (defconst generate--FIVEHUNDREDRANGE (list 1 500))
-(defconst generate--NEGATIVENUMS (list most-negative-fixnum -1)
+(defconst generate--NEGATIVENUMS
+  (list most-negative-fixnum -1)
   "Negative numbers range.")
-(defconst generate--NATURALNUMBERS (list 1 most-positive-fixnum))
+(defconst generate--NATURALNUMBERS
+  (list 1 most-positive-fixnum))
 (defconst generate--TRILLION 1000000000000)
-(defconst generate--PUNCTUATION (list "," ":" "." ";" "/" "-"))
+(defconst generate--PUNCTUATION
+  (list "," ":" "." ";" "/" "-"))
 (defconst generate--WORD-LENGTH-MAX 46)
 
 (defconst generate--lcgM 2147483647)
@@ -164,7 +174,8 @@
   :group 'lisp)
 
 (defcustom generate-lisp-timestamp-range-size
-  generate--SECONDS-IN-TEN-YEARS "The size of the range from which random timestamps will be taken."
+  generate--SECONDS-IN-TEN-YEARS
+  "The size of the range from which random timestamps will be taken."
   :group 'generate
   :type 'natnum)
 
@@ -355,10 +366,7 @@ KEYS-AND-BODY and adds them to COLLECTION."
 				documentation)))
 
 ;;;###autoload
-(cl-defmacro generate-ert-deftest-n-times
-    (name ()
-	  &body
-	  docstring-keys-and-body)
+(cl-defmacro generate-ert-deftest-n-times (name () &body docstring-keys-and-body)
   "Define NAME (a symbol) as a `ert-deftest' n times where n = NUM-RUNS.
 NUM-RUNS can be specified as a keyword argument in addition to
 the normal values of DOCSTRING-KEYS-AND-BODY.
@@ -386,20 +394,23 @@ If NUM-RUNS is not specified, your test will be defined 100 times.
 	 (dotimes (,run-symbol ,num-runs)
 	   (ert-set-test (intern (format "%s-%s-%s" ',name generate--TEST-IDENTIFIER
 					 ,run-symbol))
-			 (make-ert-test :name (intern (format "%s-%s-%s" ',name generate--TEST-IDENTIFIER
-							      ,run-symbol)),@
-					(when documentation-supplied-p
+			 (make-ert-test :name (intern (format "%s-%s-%s"
+							      ',name
+							      generate--TEST-IDENTIFIER
+							      ,run-symbol))
+					,@(when documentation-supplied-p
 					  `(:documentation ,documentation))
-					,@
-					(when expected-result-supplied-p
-					  `(:expected-result-type ,expected-result))
-					,@
-					(when tags-supplied-p
+					,@(when expected-result-supplied-p
+					  `(:expected-result-type
+					    ,expected-result))
+					,@(when tags-supplied-p
 					  `(:tags ,tags))
 					:body (lambda ()
 						,body
-						nil):file-name,(or (macroexp-file-name)
-						buffer-file-name))))))))
+						nil)
+					:file-name
+					,(or (macroexp-file-name)
+					     buffer-file-name))))))))
 
 (defconst generate--SYMBOL-TO-HIGHLIGHT (list "generate-ert-deftest-n-times"
 					      "generate--defalias-mv!"
@@ -878,7 +889,9 @@ This is generate's implementation of `ert-run-tests-batch-and-exit'."
 
 (defalias 'generate-shuffle-list (-compose #'cdr
 					   (-applify #'math-shuffle-list)
-					   (-juxt #'seq-length #'seq-length #'generate--cons-vec)
+					   (-juxt #'seq-length
+						  #'seq-length
+						  #'generate--cons-vec)
 					   #'cl-copy-list)
   "Convert LIST into a calc vector shuffle it with math-shuffle-list.
 
@@ -902,27 +915,34 @@ Each argument may be a list, vector or string.
   (and (>= number range-min)
        (< number range-max)))
 
-(defalias 'generate--between-1-and-255-exclusive-p (apply-partially #'generate--in-range-exclusive-p
-								    (list 1 255))
+(defalias 'generate--between-1-and-255-exclusive-p
+  (apply-partially #'generate--in-range-exclusive-p
+		   (list 1 255))
   "Is VALUE greater than or equal to 1 and less than 255?
 
 \(fn INTEGER)")
-(defalias 'generate--between-0-and-1-exclusive-p (apply-partially #'generate--in-range-exclusive-p
-								  (list 0 1))
+(defalias 'generate--between-0-and-1-exclusive-p
+  (apply-partially #'generate--in-range-exclusive-p
+		   (list 0 1))
   "Is VALUE greater than or equal to zero and less than 1?
 
 \(fn INTEGER)")
-(defalias 'generate--between-1-and-x-exclusive-p (-compose #'generate--applify-apply-partially
-							   (apply-partially #'list #'generate--in-range-exclusive-p)
-							   (apply-partially #'list 1))
+
+(defalias 'generate--between-1-and-x-exclusive-p
+  (-compose #'generate--applify-apply-partially
+	    (apply-partially #'list
+			     #'generate--in-range-exclusive-p)
+	    (apply-partially #'list 1))
   "Is value in range [1,x).
 In other words, is VALUE greater than or equal to one
 and less than or equal to the given number?
 
 \(fn INTEGER)")
-(defalias 'generate--between-0-and-x-exclusive-p (-compose #'generate--applify-apply-partially
-							   (apply-partially #'list #'generate--in-range-exclusive-p)
-							   (apply-partially #'list 0))
+(defalias 'generate--between-0-and-x-exclusive-p
+  (-compose #'generate--applify-apply-partially
+	    (apply-partially #'list
+			     #'generate--in-range-exclusive-p)
+	    (apply-partially #'list 0))
   "Is value in range [0,x).
 Is VALUE greater than or equal to zero
 and less than or equal to the given number?
@@ -939,8 +959,9 @@ and less than or equal to the given number?
   "Is X greater than or equal to MIN and less than or equal to MAX?"
   (<= min x max))
 
-(defalias 'generate--between-0-and-1-inclusive-p (apply-partially #'generate--in-range-inclusive-p
-								  (list 0 1))
+(defalias 'generate--between-0-and-1-inclusive-p
+  (apply-partially #'generate--in-range-inclusive-p
+		   (list 0 1))
   "Is VALUE greater than or equal to zero and less than or equal 1?
 
 \(fn INTEGER)")
@@ -984,17 +1005,17 @@ even if N is greater than the length of LIST."
 	  (length list))
        list))
 
-(defalias 'generate--divide-list-values-by-max-list-value (-compose #'generate--applify-mapcar
-								    (-juxt (-compose #'generate--applify-rpartial
-										     (apply-partially #'list #'/)
-										     #'float
-										     #'1+ #'-max)
-									   #'identity))
+(defalias 'generate--divide-list-values-by-max-list-value
+  (-compose #'generate--applify-mapcar
+	    (-juxt (-compose #'generate--applify-rpartial
+			     (apply-partially #'list #'/)
+			     #'float
+			     #'1+ #'-max)
+		   #'identity))
   "Divide each value in LIST by the max value of LIST.")
 
-(cl-defun generate--non-zero-bounded-modular-addition
-    ((range-min range-max) increase
-     current-number)
+(cl-defun generate--non-zero-bounded-modular-addition ((range-min range-max) increase
+						       current-number)
   "Allows you to perform modular addition with ranges where RANGE-MIN is not 0.
 CURRENT-NUMBER can be larger than RANGE-MAX or even smaller than RANGE-MIN.
 INCREASE can also be larger than RANGE-MAX or even smaller than RANGE-MIN."
@@ -1056,8 +1077,15 @@ In other words, use an exclusive range: [MIN, MAX)"
 						 0
 						 (generate--random-nat-number))))
 
-(cl-defun generate-two-random-nat-numbers-in-range
-    ((min max))
+(defalias 'generate-random-nat-number-with-min
+  (-compose #'generate-random-nat-number-in-range
+	    (-rpartial #'list most-positive-fixnum))
+  "Returns a random natural number.
+The number is guranateed to be greater than
+or equal to MIN and less than most-positive-fixnum.
+\(fn MIN)")
+
+(cl-defun generate-two-random-nat-numbers-in-range ((min max))
   "Returns two random numbers that are greater than or equal to MIN less than MAX."
   (thunk-let* ((rand-one (generate-random-nat-number-in-range (list min max)))
 	       (distance-from-min (- rand-one min))
@@ -1093,20 +1121,24 @@ Each number will be that are greater than or equal to MIN less than MAX.
 							    generate--NEGATIVENUMS)
   "Returns a random negative number.")
 
-(defalias 'generate--random-nat-number-in-range-1-to-5 (apply-partially #'generate-random-nat-number-in-range
-									generate--FIVERANGE)
+(defalias 'generate--random-nat-number-in-range-1-to-5
+  (apply-partially #'generate-random-nat-number-in-range
+		   generate--FIVERANGE)
   "Returns a random number that is greater than or equal to 1 and less than 5.")
 
-(defalias 'generate-random-nat-number-in-range-10 (apply-partially #'generate-random-nat-number-in-range
-								   generate--TENRANGE)
+(defalias 'generate-random-nat-number-in-range-10
+  (apply-partially #'generate-random-nat-number-in-range
+		   generate--TENRANGE)
   "Returns a random number that is greater than or equal to 1 and less than 10.")
 
-(defalias 'generate--random-nat-number-in-range-0-10 (apply-partially #'generate-random-nat-number-in-range
-								      generate--ZEROTENRANGE)
+(defalias 'generate--random-nat-number-in-range-0-10
+  (apply-partially #'generate-random-nat-number-in-range
+		   generate--ZEROTENRANGE)
   "Returns a random number that is greater than or equal to 0 and less than 10.")
 
-(defalias 'generate-two-random-nat-numbers-in-range-10 (lambda ()
-							 (generate--times-no-args-twice #'generate-random-nat-number-in-range-10)))
+(defalias 'generate-two-random-nat-numbers-in-range-10
+  (lambda ()
+    (generate--times-no-args-twice #'generate-random-nat-number-in-range-10)))
 
 (defalias 'generate--random-nat-number-in-range-25 (apply-partially #'generate-random-nat-number-in-range
 								    generate--ONETOTWENTYFIVE)
@@ -1249,31 +1281,32 @@ The results will be collected into a list.
 
 (defun generate-default-convert-n-gen-to-random (generator-function)
   "Converts a GENERATOR-FUNCTION into a random generator.
-GENERATOR-FUNCTION should only take one argument, N, the number of values
-that will be generated."
-  (-compose generator-function #'generate--random-nat-number-in-range-1-to-25))
+The first argument of GENERATOR-FUNCTION should be N, the
+number of values that will be generated."
+  (lambda (&rest args)
+    (let* ((n (generate--random-nat-number-in-range-1-to-25))
+	  (all-args (cons n args)))
+    (apply generator-function all-args))))
 
-(defun generate--convert-n-gen-to-random-with-arg (number-generator)
-  "Use NUMBER-GENERATOR to convert a generator function into a random generator."
-  (lambda (gen)
-    (:documentation (format "Use %s to convert a generator function into a random generator."
-			    (symbol-name number-generator)))
-    (lambda (arg)
-      (:documentation (format "Random version of `%s'."
-			      (symbol-name gen)))
-      (funcall gen
-	       (funcall number-generator)
-	       arg))))
-
-(defalias 'generate--non-default-convert-n-gen-to-random (generate--convert-n-gen-to-random-with-arg
-							  #'generate-random-nat-number))
-
-(defalias 'generate-default-convert-n-gen-to-random-with-arg (generate--convert-n-gen-to-random-with-arg
-							      #'generate--random-nat-number-in-range-1-to-25)
+(defun generate--default-convert-n-gen-to-random-mv (generator-function)
   "Converts a GENERATOR-FUNCTION into a random generator.
-GENERATOR-FUNCTION should only take two arguments.
-The first argument should correspond to the the number of values
-that will be generated. The second argument can be anything.")
+The first argument of GENERATOR-FUNCTION should be N, the
+number of values that will be generated.  The returned function
+will returned a random value as well as the value of N."
+  (lambda (&rest args)
+    (let* ((n (generate--random-nat-number-in-range-1-to-25))
+	   (all-args (if args (cons n args) (list n))))
+    (list (apply generator-function all-args) n))))
+
+(defun generate--default-convert-mv-n-gen-to-random (generator-function)
+  "Convert a regular multiple-values generator into a random multiple-values generator.
+GENERATOR-FUNCTION should be a multiple-values style function whose first
+argument is N, the number of values that will be generated."
+  (lambda (&rest args)
+    (let* ((n (generate--random-nat-number-in-range-1-to-25))
+	   (all-args (if args (cons n args) (list n)))
+	   (result (apply generator-function all-args)))
+      (append (list (car result) n) (cdr result)))))
 
 (defun generate-nat-number-range (size)
   "Returns a random n SIZE range.
@@ -1734,12 +1767,11 @@ Finally, apply OP to MAP."
   (generate-seq-n-random-values count
 				(map-keys map)))
 
-(cl-defun generate-data
-    (&key (item-transformer #'identity)
-	  (list-transformer #'generate-shuffle-list)
-	  min-length
-	  max-length
-	  exact-length)
+(cl-defun generate-data (&key (item-transformer #'identity)
+			      (list-transformer #'generate-shuffle-list)
+			      min-length
+			      max-length
+			      exact-length)
   "Return a random list.
 The length of the list can be optionally specified
 using :MIN-LENGTH and :MAX-LENGTH or simply :EXACT-LENGTH.
@@ -3195,9 +3227,8 @@ This is a convenience alias.
       (cons (create-src-block-parameter-key key) (generate-random-word)))
      (t (cons (create-src-block-parameter-key key) (prin1-to-string value))))))
 
-(generate--defun-mv! generate-string-with-x-src-block-parameters-mv
-		     (count)
-		     "Creates a string with COUNT org-src-block parameters.
+(generate--defun-mv! generate-string-with-x-src-block-parameters-mv (count)
+  "Creates a string with COUNT org-src-block parameters.
 Returns a list where the car is the requested string of parameters
 and the is a list  where each con is one of the key-values pairs
 in the requested string.
@@ -3206,13 +3237,13 @@ in the requested string.
 \\Returns a string with COUNT org-src-block parameters.
 
 \(fn COUNT)"
-		     (let* ((keys (generate-seq-n-random-values count org-babel-common-header-args-w-values))
-			    (key-value-pairs (mapcar #'generate--process-src-block-parameter
-						     keys))
-			    (string-of-params (->> key-value-pairs
-						   (flatten-tree)
-						   (s-join " "))))
-		       (list string-of-params key-value-pairs)))
+  (let* ((keys (generate-seq-n-random-values count org-babel-common-header-args-w-values))
+	 (key-value-pairs (mapcar #'generate--process-src-block-parameter
+				  keys))
+	 (string-of-params (->> key-value-pairs
+				(flatten-tree)
+				(s-join " "))))
+    (list string-of-params key-value-pairs)))
 
 (generate--defalias-mv! generate-random-string-of-src-block-parameters-mv
 			(generate-default-convert-n-gen-to-random
