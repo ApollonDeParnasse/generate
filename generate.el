@@ -2901,7 +2901,7 @@ of the table."
    #'generate-org-table-without-hlines org-table-args
    body))
 
-(cl-defmacro generate-with-buffer-with-org-table-with-hlines
+(defmacro generate-with-buffer-with-org-table-with-hlines
     (org-table-args &rest body)
   "Use ORG-TABLE-ARGS and use them to create a buffer with a table.
 The table will not have hlines.
@@ -2913,7 +2913,7 @@ of the table."
    #'generate-org-table-with-hlines org-table-args
    body))
 
-(cl-defmacro generate-with-buffer-with-org-table
+(defmacro generate-with-buffer-with-org-table
     (org-table-args &rest body)
   "Use ORG-TABLE-ARGS and use them to create a buffer with a table.
 The table may or may not have hlines.
@@ -2924,7 +2924,7 @@ of the table."
   (generate--with-buffer-with-org-table-helper
    #'generate-org-table org-table-args body))
 
-(cl-defmacro generate-with-buffer-with-random-org-table
+(defmacro generate-with-buffer-with-random-org-table
     (&rest body)
   "Use ORG-TABLE-ARGS and use them to create a buffer with a table.
 The table may or may not have hlines.
