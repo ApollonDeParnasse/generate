@@ -163,23 +163,18 @@ argument DOCSTRING specifies the documentation string for SYMBOL."
 	       (-compose #'intern
 			 (-partial #'s-replace "-mv" ""))))))
 
-(defun generate--normalize-spacing (str)
-  (->> str
-       (s-replace "  " " ")
-       (s-trim)))
-
 (defun generate--keep-variable-word (str marker)
   (let ((variable-word (->> marker
 			    (s-chop-right 1)
 			    (s-chop-left 1))))
     (->> str
 	 (s-replace marker variable-word)
-	 (generate--normalize-spacing))))
+	 (string-clean-whitespace))))
 
 (defun generate--remove-variable-word (str marker)
   (->> str
        (s-replace marker "")
-       (generate--normalize-spacing)))
+       (string-clean-whitespace)))
 
 (defun generate--remove-all-words-between (str marker)
   (-let* ((((start . _) (_ . end))
@@ -187,12 +182,12 @@ argument DOCSTRING specifies the documentation string for SYMBOL."
 	  (subseq-to-remove (substring str start end)))
     (->> str
      (s-replace subseq-to-remove "")
-     (generate--normalize-spacing))))
+     (string-clean-whitespace))))
 
 (defun generate--keep-all-words-between (str marker)
   (->> str
    (s-replace marker "")
-   (generate--normalize-spacing)))
+   (string-clean-whitespace)))
 
 (defun generate--maybe-trim-string (str)
   "Trim STR if STR is not just whitespace"
