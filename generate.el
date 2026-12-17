@@ -253,17 +253,16 @@ comparison function always set to `equal'."
 (defalias 'generate--applify-seq-elt-flipped (-applify #'generate--seq-elt-flipped))
 (defalias 'generate--identity-and-seq-length (-juxt #'identity #'seq-length))
 
-(defun generate--times-helper (func n call-num)
+(defun generate--times-helper (func n)
   "Unless CALL-NUM is equal to N, call FUNC with CALL-NUM as arg."
-  (unless (equal call-num n)
-    (cons (funcall func call-num) (1+ call-num))))
+  (lambda (call-num)
+    (unless (equal call-num n)
+      (cons (funcall func call-num) (1+ call-num)))))
 
 (defun generate--times (n func)
   "Call FUNC N times and collect the results into an array.
 Each function call will receive the current call number as its argument."
-  (-unfold (apply-partially #'generate--times-helper
-			    func n)
-	   0))
+  (-unfold (generate--times-helper func n) 0))
 
 (defun generate--times-no-args (n func)
   "Call a FUNC N times with no args and collect the results into an array."
