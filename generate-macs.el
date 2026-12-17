@@ -1,11 +1,9 @@
 ;;; generate-macs.el --- Random testing utilities for Emacs Lisp -*- lexical-binding: t -*-
 
+;; Copyright (C) 2025-2026 Earl Chase
+
 ;; Author: Earl Chase
 ;; Maintainer: Earl Chase
-;; Version: 0.0.0
-;; Keywords: tools, maint
-;; Package-Requires: ((emacs "30.1") (dash "2.20.0") (s "1.13.1"))
-;; Homepage: https://github.com/ApollonDeParnasse/generate
 
 ;; This file is NOT part of GNU Emacs.
 

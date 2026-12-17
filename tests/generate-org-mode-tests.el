@@ -1,11 +1,9 @@
 ;;; generate-org-mode-tests.el --- Tests for org-mode  -*- lexical-binding: t; -*-
 
+;; Copyright (C) 2025-2026 Earl Chase
+
 ;; Author: Earl Chase
 ;; Maintainer: Earl Chase
-;; Version: 0.0
-;; Keywords: testing
-;; Package-Requires: ((emacs "30") (dash "2.20.0") (s "1.13.1"))
-;; Homepage: https://github.com/ApollonDeParnasse/generate
 
 ;; This file is NOT part of GNU Emacs.
 
