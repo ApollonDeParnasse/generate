@@ -4,7 +4,7 @@
 
 ;; Author: Earl Chase
 ;; Maintainer: Earl Chase
-;; Version: 0.0.5
+;; Version: 0.0.6
 ;; Keywords: tools, maint
 ;; Package-Requires: ((emacs "30.1") (compat "29") (org "9.7") (dash "2.20.0") (s "1.13.1"))
 ;; Homepage: https://github.com/ApollonDeParnasse/generate
@@ -268,12 +268,15 @@ Each function call will receive the current call number as its argument."
 
 (defun generate--times-no-args (n func)
   "Call a FUNC N times with no args and collect the results into an array."
-  (generate--times n
-		   (lambda (_)
-		     (funcall func))))
+  (generate--times
+   n
+   (lambda (_)
+     (funcall func))))
 
-(defalias 'generate--times-no-args-twice (apply-partially #'generate--times-no-args
-							  2)
+(defalias 'generate--times-no-args-twice
+  (apply-partially
+   #'generate--times-no-args 2)
+
   "Call FUNC twice.
 
 \(fn FUNC)")
@@ -345,8 +348,9 @@ KEYS-AND-BODY and adds them to COLLECTION."
 	     first keys-and-body))
      ((and (keywordp first)
 	   second)
-      (generate--collect-keywords rest
-				  (generate--plist-put first second collection)))
+      (generate--collect-keywords
+       rest
+       (generate--plist-put first second collection)))
      ((and first
 	   (not second))
       (generate--plist-put :body first
@@ -359,7 +363,8 @@ KEYS-AND-BODY and adds them to COLLECTION."
   (declare (pure t) (side-effect-free t))
   (-let (((documentation keys-and-body)
 	  (if (stringp (car docstring-keys-and-body))
-	      (list (list :documentation (car docstring-keys-and-body))
+	      (list (list :documentation
+			  (car docstring-keys-and-body))
 		    (cdr docstring-keys-and-body))
 	    (list (list :documentation nil)
 		  docstring-keys-and-body))))
@@ -1220,16 +1225,19 @@ Each number will be that are greater than or equal to MIN less than MAX.
   "Call a FUNC a random amount of times.
 
 \(fn FUNCTION)"
-  (generate--times-no-args (generate-random-nat-number-in-range-10)
-			   func))
+  (generate--times-no-args
+   (generate-random-nat-number-in-range-10)
+   func))
 
-(defalias 'generate-call-each-function-random-times (apply-partially #'mapcar #'generate-call-function-random-times)
+(defalias 'generate-call-each-function-random-times
+  (apply-partially #'mapcar #'generate-call-function-random-times)
   "Call each FUNC in LIST a random amount of times.
 The results will be collected into a list.
 
 \(fn LIST)")
 
-(defalias 'generate-call-random-function (-compose #'funcall #'generate-seq-take-random-value-from-seq)
+(defalias 'generate-call-random-function
+  (-compose #'funcall #'generate-seq-take-random-value-from-seq)
   "Take a random function from LIST, call it and then return the result.
 
 \(fn LIST)")
@@ -3564,9 +3572,17 @@ SYMBOL should be void-function or void-variable."
 
 (defalias 'generate--nth-mod-file-extensions (-rpartial #'generate-nth-mod generate--FILE-EXTENSIONS))
 
-(defalias 'generate-random-punctuation (apply-partially #'generate-seq-take-random-value-from-seq generate--PUNCTUATION) "Returns a random member of generate-PUNCTUATION.")
+(defalias 'generate-random-punctuation
+  (apply-partially #'generate-seq-take-random-value-from-seq generate--PUNCTUATION)
+  "Returns a random member of generate-PUNCTUATION.
 
-(defalias 'generate-random-color (-compose (-applify #'color-rgb-to-hex) (apply-partially #'generate-list-of-floats-between-0-and-1 :exact-length 3)))
+\(fn)")
+
+(defalias 'generate-random-color
+  (-compose
+   (-applify #'color-rgb-to-hex)
+   (apply-partially #'generate-list-of-floats-between-0-and-1
+		    :exact-length 3)))
 
 (defun generate-list-of-n-colors (n)
   "Returns a list of N colors.
@@ -3575,7 +3591,8 @@ SYMBOL should be void-function or void-variable."
 	 (floats (generate-list-of-floats-between-0-and-1 :exact-length float-count)))
     (funcall (-compose (apply-partially #'mapcar (-applify #'color-rgb-to-hex)) #'-partition) 3 floats)))
 
-(defalias 'generate-random-list-of-colors (generate-default-convert-n-gen-to-random #'generate-list-of-n-colors))
+(defalias 'generate-random-list-of-colors
+  (generate-default-convert-n-gen-to-random #'generate-list-of-n-colors))
 
 (defconst org-x--TEST-LANGS
   (list
@@ -3587,9 +3604,11 @@ SYMBOL should be void-function or void-variable."
    'rust
    'haskell))
 
-(defalias 'generate-random-language-symbol (apply-partially #'generate-seq-take-random-value-from-seq org-x--TEST-LANGS))
+(defalias 'generate-random-language-symbol
+  (apply-partially #'generate-seq-take-random-value-from-seq org-x--TEST-LANGS))
 
-(defalias 'generate-random-language-name (-compose #'symbol-name #'generate-random-language-symbol))
+(defalias 'generate-random-language-name
+  (-compose #'symbol-name #'generate-random-language-symbol))
 
 (defconst generate--NUMBER-GENS
   (vector

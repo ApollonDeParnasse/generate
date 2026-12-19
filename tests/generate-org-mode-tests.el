@@ -67,8 +67,6 @@
 (defun generate--assert-org-table-does-not-contains-hlines (actual-table)
  (should-not (string-match org-table-hline-regexp actual-table)))
 
-
-
 (generate-ert-deftest-n-times generate--org-table-cell-values-helper ()
   :num-runs 100
   (-let* (((test-row-count test-column-count) (generate-two-random-nat-numbers-in-range-10))
